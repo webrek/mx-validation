@@ -44,7 +44,10 @@ final class Rfc implements Stringable
 
         $moral = mb_strlen($m[1]) === 3;
 
-        if (! self::validMonthDay((int) $m[3], (int) $m[4])) {
+        // RFC has no century marker. Use a 400-year Gregorian cycle that
+        // accepts 00-02-29 when the unknown century could be a leap century.
+        // This validates the calendar without inventing a full birth year.
+        if (! checkdate((int) $m[3], (int) $m[4], 2000 + (int) $m[2])) {
             return null;
         }
 
@@ -82,6 +85,11 @@ final class Rfc implements Stringable
         DateTimeInterface|string $birthDate,
     ): self {
         $date = $birthDate instanceof DateTimeInterface ? CarbonImmutable::instance($birthDate) : CarbonImmutable::parse($birthDate);
+
+        if (is_string($birthDate) && ($errors = CarbonImmutable::getLastErrors()) !== false
+            && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+            throw InvalidIdentifierException::for('birth date', $birthDate);
+        }
 
         $paternal = MexicanName::effectiveSurname($paternalSurname);
         $maternal = MexicanName::effectiveSurname($maternalSurname);
@@ -203,10 +211,5 @@ final class Rfc implements Stringable
     private static function normalize(string $rfc): string
     {
         return preg_replace('/[^0-9A-ZÑ&]/u', '', mb_strtoupper(trim($rfc))) ?? '';
-    }
-
-    private static function validMonthDay(int $month, int $day): bool
-    {
-        return $month >= 1 && $month <= 12 && $day >= 1 && $day <= 31;
     }
 }

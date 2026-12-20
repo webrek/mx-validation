@@ -34,7 +34,9 @@ final class Curp implements Stringable
             return null;
         }
 
-        if (! self::validMonthDay((int) $m[2], (int) $m[3])) {
+        $century = ctype_digit(mb_substr($curp, 16, 1)) ? 1900 : 2000;
+
+        if (! checkdate((int) $m[2], (int) $m[3], $century + (int) $m[1])) {
             return null;
         }
 
@@ -72,6 +74,11 @@ final class Curp implements Stringable
         string $state,
     ): self {
         $date = $birthDate instanceof DateTimeInterface ? CarbonImmutable::instance($birthDate) : CarbonImmutable::parse($birthDate);
+
+        if (is_string($birthDate) && ($errors = CarbonImmutable::getLastErrors()) !== false
+            && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+            throw InvalidIdentifierException::for('birth date', $birthDate);
+        }
 
         $paternal = MexicanName::effectiveSurname($paternalSurname);
         $maternal = MexicanName::effectiveSurname($maternalSurname);
@@ -162,10 +169,5 @@ final class Curp implements Stringable
     private static function normalize(string $curp): string
     {
         return preg_replace('/[^0-9A-ZÑ]/u', '', mb_strtoupper(trim($curp))) ?? '';
-    }
-
-    private static function validMonthDay(int $month, int $day): bool
-    {
-        return $month >= 1 && $month <= 12 && $day >= 1 && $day <= 31;
     }
 }
