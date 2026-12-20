@@ -145,6 +145,25 @@ el SAT, el IMSS o un banco, y `codigo_postal` es solo un chequeo de formato
 incluye). Para generar CFDI, combínalo con
 [webrek/cfdi](https://github.com/webrek/cfdi).
 
+### Fechas de RFC y CURP
+
+La validación rechaza fechas imposibles aunque el dígito verificador sea correcto:
+por ejemplo, 31 de febrero, 31 de abril y 29 de febrero de un año no bisiesto.
+En CURP se usa el marcador de siglo de la posición 17: un dígito corresponde a
+1900–1999 y una letra a 2000–2099. Por eso `000229` se acepta con siglo 2000 y se
+rechaza con siglo 1900; `birthDate()` no normaliza una fecha imposible aceptada.
+
+El RFC solo incluye un año de dos dígitos y no permite deducir un siglo único.
+Se valida que exista una fecha gregoriana compatible con ese año, usando
+`2000 + YY` para la comprobación: `000229` sigue siendo posible en 2000 aunque
+no lo fuese en 1900. Esto no afirma un año de nacimiento concreto. Los RFC
+genéricos conservan su tratamiento especial. Valores imposibles previamente
+aceptados ahora hacen que `tryParse()` devuelva `null` y `parse()` lance la
+excepción habitual; revisa datos existentes antes de hidratarlos mediante casts.
+`fromName()` también rechaza cadenas de fecha que el calendario normalizaría
+silenciosamente (por ejemplo, `2023-02-31`); los objetos `DateTimeInterface`
+conservan la fecha que ya representan.
+
 ## Pruebas
 
 ```bash

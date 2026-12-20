@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Reject impossible RFC/CURP calendar dates even when their check digit is valid.
+- Reject impossible date strings during name-based generation instead of silently normalizing them.
+- Apply the CURP century marker to leap-year validation. RFC validation preserves valid possible leap centuries because its two-digit year does not identify a century.
+
 ## [1.1.0] - 2026-06-29
 
 ### Added
